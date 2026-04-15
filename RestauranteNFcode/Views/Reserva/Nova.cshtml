@@ -1,0 +1,633 @@
+@model ReservaViewModel
+@{
+    ViewData["Title"] = "Nova Reserva";
+    var dataMinima = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+    var periodoNoiteAtivo = Model.PeriodoSelecionado == "noite";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-10 reserva-wrapper @(periodoNoiteAtivo ? "tema-noite" : "tema-dia")" id="reservaWrapper">
+        <div class="card card-nf reserva-card">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h1 class="h4 mb-0">Reservar mesa</h1>
+                    <div class="periodo-toggle-shell">
+                        <button type="button" class="periodo-icone sol" id="iconeDia" aria-label="Tema dia">
+                            &#9728;
+                        </button>
+                        <button
+                            type="button"
+                            class="periodo-toggle @(periodoNoiteAtivo ? "noite" : "dia")"
+                            id="periodoSwitch"
+                            role="switch"
+                            aria-checked="@(periodoNoiteAtivo ? "true" : "false")">
+                            <span class="periodo-bola"></span>
+                        </button>
+                        <button type="button" class="periodo-icone lua" id="iconeNoite" aria-label="Tema noite">
+                            &#9790;
+                        </button>
+                    </div>
+                </div>
+                <p class="text-muted small mb-4 mt-2">A reserva precisa ter no mínimo 1 dia de antecedência.</p>
+
+                <form asp-action="Nova" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <input asp-for="HoraSelecionada" type="hidden" id="HoraSelecionada" />
+                    <input asp-for="PeriodoSelecionado" type="hidden" id="PeriodoSelecionado" />
+                    <input asp-for="DataHoraReserva" type="hidden" id="DataHoraReserva" value="@Model.DataHoraReserva.ToString("yyyy-MM-ddTHH:mm")" />
+                    <input asp-for="NumeroMesa" type="hidden" id="NumeroMesa" />
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="DataReserva" class="form-label"></label>
+                            <input asp-for="DataReserva" class="form-control" type="date" min="@dataMinima" value="@Model.DataReserva.ToString("yyyy-MM-dd")" id="DataReserva" />
+                            <span asp-validation-for="DataReserva" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="QuantidadePessoas" class="form-label"></label>
+                            <input asp-for="QuantidadePessoas" class="form-control" />
+                            <span asp-validation-for="QuantidadePessoas" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="small text-muted mt-4 mt-md-0" id="janelaPeriodoTexto">
+                                @if (periodoNoiteAtivo)
+                                {
+                                    <text>Noite: horários entre <strong>@Model.HoraInicioNoite</strong> e <strong>@Model.HoraFimNoite</strong>.</text>
+                                }
+                                else
+                                {
+                                    <text>Dia: horários entre <strong>@Model.HoraInicioDia</strong> e <strong>@Model.HoraFimDia</strong>.</text>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="form-label mb-2">Horario</label>
+                        <div class="d-flex flex-wrap gap-2" id="HorarioGrid">
+                            @foreach (var horario in Model.HorariosDisponiveis)
+                            {
+                                var ativo = horario == Model.HoraSelecionada;
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-custom horario-btn @(ativo ? "active" : null)"
+                                    data-horario="@horario">
+                                    @horario
+                                </button>
+                            }
+                        </div>
+                        <span asp-validation-for="HoraSelecionada" class="text-danger d-block mt-1"></span>
+                        <span asp-validation-for="DataHoraReserva" class="text-danger d-block mt-1"></span>
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label mb-0">Escolha a mesa no mapa</label>
+                            <small class="text-muted">Clique em uma mesa livre para selecionar.</small>
+                        </div>
+                        <div class="mesa-map card-nf">
+                            <div class="area-cozinha">
+                                <span>Cozinha</span>
+                            </div>
+
+                            <div class="area-banheiro">
+                                <div class="banheiro-box">
+                                    <span>Banheiro</span>
+                                    <div class="wc-portas">
+                                        <div class="wc-porta">F</div>
+                                        <div class="wc-porta">M</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="area-entrada">
+                                <div class="porta-entrada"></div>
+                                <small>Entrada</small>
+                            </div>
+
+                            @foreach (var mesa in Model.MapaMesas)
+                            {
+                                var ocupada = Model.MesasOcupadas.Contains(mesa.Numero);
+                                var selecionada = Model.NumeroMesa == mesa.Numero;
+                                <button
+                                    type="button"
+                                    class="mesa-btn @mesa.Formato @mesa.Tamanho @(ocupada ? "ocupada" : null) @(selecionada ? "selecionada" : null)"
+                                    data-mesa="@mesa.Numero"
+                                    style="top:@(mesa.Top)% ; left:@(mesa.Left)% ;"
+                                    @(ocupada ? "disabled" : null)>
+                                    @mesa.Numero
+                                </button>
+                            }
+                        </div>
+                        <span asp-validation-for="NumeroMesa" class="text-danger d-block mt-2"></span>
+                    </div>
+
+                    <div class="mt-4">
+                        <label asp-for="Observacoes" class="form-label"></label>
+                        <textarea asp-for="Observacoes" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Observacoes" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-purple w-100 mt-4">Confirmar reserva</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .reserva-wrapper {
+        transition: color 0.2s ease;
+    }
+
+    .reserva-card {
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .periodo-toggle-shell {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        border: 1px solid #d7dde7;
+        border-radius: 999px;
+        padding: 0.35rem 0.6rem;
+        background: #f4f6fb;
+    }
+
+    .periodo-icone {
+        width: 26px;
+        height: 26px;
+        border: none;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        line-height: 1;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .periodo-icone.sol {
+        color: #7e22ce;
+    }
+
+    .periodo-icone.lua {
+        color: #f97316;
+    }
+
+    .periodo-toggle {
+        width: 60px;
+        height: 30px;
+        border-radius: 999px;
+        border: 1px solid #cdd5e3;
+        background: #eef2f8;
+        padding: 2px;
+        position: relative;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    .periodo-bola {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #a8acb3;
+        display: block;
+        transform: translateX(0);
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .periodo-toggle.noite .periodo-bola {
+        transform: translateX(28px);
+        background: #6b7280;
+    }
+
+    .horario-btn {
+        min-width: 92px;
+    }
+
+    .horario-btn.active {
+        border-color: var(--nfcode-purple);
+        background-color: rgba(168, 85, 247, 0.12);
+        color: #581c87;
+        font-weight: 600;
+    }
+
+    .mesa-map {
+        height: 420px;
+        position: relative;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at 20% 20%, rgba(96, 165, 250, 0.15), transparent 35%),
+            radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.15), transparent 35%),
+            #e5ecf5;
+        border-radius: 1rem;
+        border: 1px solid #b5c6dd;
+    }
+
+    .mesa-btn {
+        position: absolute;
+        z-index: 2;
+        border: 2px solid #5b9dff;
+        background: #f8fbff;
+        color: #134e9e;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+        transform: translate(-50%, -50%);
+    }
+
+    .mesa-btn:hover:not(:disabled) {
+        transform: translate(-50%, -50%) scale(1.06);
+        box-shadow: 0 10px 22px rgba(19, 78, 158, 0.15);
+    }
+
+    .mesa-btn.square {
+        border-radius: 0.55rem;
+    }
+
+    .mesa-btn.circle {
+        border-radius: 999px;
+    }
+
+    .mesa-btn.diamond {
+        border-radius: 0.35rem;
+        transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    .mesa-btn.diamond:hover:not(:disabled) {
+        transform: translate(-50%, -50%) rotate(45deg) scale(1.06);
+    }
+
+    .mesa-btn.diamond::before {
+        content: attr(data-mesa);
+        transform: rotate(-45deg);
+        color: #134e9e;
+    }
+
+    .mesa-btn.diamond {
+        color: transparent;
+    }
+
+    .mesa-btn.selecionada {
+        background: #3b82f6;
+        border-color: #1d4ed8;
+        color: #ffffff;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22);
+    }
+
+    .mesa-btn.selecionada.diamond::before {
+        color: #ffffff;
+    }
+
+    .mesa-btn.ocupada {
+        background: #cbd5e1;
+        border-color: #94a3b8;
+        color: #64748b;
+        cursor: not-allowed;
+        opacity: 0.65;
+    }
+
+    .mesa-btn.ocupada.diamond::before {
+        color: #64748b;
+    }
+
+    .area-cozinha {
+        position: absolute;
+        top: 2%;
+        right: 2%;
+        width: 26%;
+        height: 34%;
+        border: 2px solid #a6b7ce;
+        border-radius: 0.3rem 0.3rem 0.7rem 0.3rem;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%, 0 72%);
+        background: rgba(222, 232, 244, 0.65);
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #7085a0;
+        font-weight: 600;
+        font-size: 0.82rem;
+    }
+
+    .area-banheiro {
+        position: absolute;
+        top: 50%;
+        right: 3%;
+        width: 23%;
+        z-index: 1;
+    }
+
+    .banheiro-box {
+        border: 2px solid #a6b7ce;
+        background: rgba(226, 235, 246, 0.85);
+        border-radius: 0.4rem;
+        padding: 0.35rem;
+    }
+
+    .banheiro-box > span {
+        display: block;
+        text-align: center;
+        color: #6b819b;
+        font-size: 0.72rem;
+        margin-bottom: 0.3rem;
+        font-weight: 600;
+    }
+
+    .wc-portas {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.3rem;
+    }
+
+    .wc-porta {
+        border: 1px solid #a6b7ce;
+        border-radius: 0.25rem;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #6b819b;
+        background: rgba(246, 250, 255, 0.8);
+    }
+
+    .area-entrada {
+        position: absolute;
+        bottom: 0;
+        left: 8%;
+        transform: translateX(-50%);
+        z-index: 1;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.35rem;
+        color: #6b819b;
+        padding-bottom: 4px;
+    }
+
+    .porta-entrada {
+        width: 34px;
+        height: 14px;
+        border: 2px solid #8ea4c0;
+        border-radius: 0.2rem;
+        background: linear-gradient(90deg, #d8e5f4 0 48%, #f3f8ff 48% 100%);
+    }
+
+    .area-entrada small {
+        font-size: 0.68rem;
+        font-weight: 600;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        letter-spacing: 0.03em;
+    }
+
+    .reserva-wrapper.tema-noite .reserva-card {
+        background: #0f172a;
+        border-color: #2b3a52;
+        color: #e5edf9;
+    }
+
+    .reserva-wrapper.tema-noite .text-muted,
+    .reserva-wrapper.tema-noite .small.text-muted {
+        color: #b3c1d7 !important;
+    }
+
+    .reserva-wrapper.tema-noite .form-control,
+    .reserva-wrapper.tema-noite .form-select,
+    .reserva-wrapper.tema-noite textarea {
+        background: #0b1220;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    .reserva-wrapper.tema-noite .horario-btn {
+        background: #111b2e;
+        border-color: #334155;
+        color: #dbe5f6;
+    }
+
+    .reserva-wrapper.tema-noite .horario-btn.active {
+        background: rgba(59, 130, 246, 0.28);
+        border-color: #60a5fa;
+        color: #ffffff;
+    }
+
+    .reserva-wrapper.tema-noite .mesa-map {
+        background:
+            radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.2), transparent 35%),
+            radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.2), transparent 35%),
+            #1b2a3c;
+        border-color: #3c5578;
+    }
+
+    @@media (max-width: 768px) {
+        .mesa-map {
+            height: 360px;
+        }
+
+        .mesa-btn {
+            width: 48px;
+            height: 48px;
+            font-size: 0.72rem;
+        }
+
+        .area-cozinha {
+            font-size: 0.72rem;
+        }
+
+        .wc-porta {
+            height: 34px;
+            font-size: 0.7rem;
+        }
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const dataInput = document.getElementById("DataReserva");
+            const horaInput = document.getElementById("HoraSelecionada");
+            const periodoInput = document.getElementById("PeriodoSelecionado");
+            const periodoSwitch = document.getElementById("periodoSwitch");
+            const iconeDia = document.getElementById("iconeDia");
+            const iconeNoite = document.getElementById("iconeNoite");
+            const reservaWrapper = document.getElementById("reservaWrapper");
+            const janelaPeriodoTexto = document.getElementById("janelaPeriodoTexto");
+            const horarioGrid = document.getElementById("HorarioGrid");
+            const dataHoraInput = document.getElementById("DataHoraReserva");
+            const mesaInput = document.getElementById("NumeroMesa");
+            const mesaButtons = Array.from(document.querySelectorAll(".mesa-btn"));
+
+            const horariosDia = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.HorariosDia));
+            const horariosNoite = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.HorariosNoite));
+            const horaInicioDia = "@Model.HoraInicioDia";
+            const horaFimDia = "@Model.HoraFimDia";
+            const horaInicioNoite = "@Model.HoraInicioNoite";
+            const horaFimNoite = "@Model.HoraFimNoite";
+
+            function obterHorariosAtivos() {
+                return periodoInput.value === "noite" ? horariosNoite : horariosDia;
+            }
+
+            function atualizarDataHoraCombinada() {
+                if (!dataInput?.value || !horaInput?.value) {
+                    return;
+                }
+
+                dataHoraInput.value = `${dataInput.value}T${horaInput.value}`;
+            }
+
+            function atualizarTextoJanela() {
+                if (!janelaPeriodoTexto) {
+                    return;
+                }
+
+                if (periodoInput.value === "noite") {
+                    janelaPeriodoTexto.innerHTML = `Noite: horários entre <strong>${horaInicioNoite}</strong> e <strong>${horaFimNoite}</strong>.`;
+                } else {
+                    janelaPeriodoTexto.innerHTML = `Dia: horários entre <strong>${horaInicioDia}</strong> e <strong>${horaFimDia}</strong>.`;
+                }
+            }
+
+            function aplicarTemaVisual() {
+                const noite = periodoInput.value === "noite";
+                periodoSwitch.classList.toggle("noite", noite);
+                periodoSwitch.classList.toggle("dia", !noite);
+                periodoSwitch.setAttribute("aria-checked", noite ? "true" : "false");
+                reservaWrapper.classList.toggle("tema-noite", noite);
+                reservaWrapper.classList.toggle("tema-dia", !noite);
+            }
+
+            function marcarHorarioSelecionado() {
+                const horarioButtons = Array.from(horarioGrid.querySelectorAll(".horario-btn"));
+                horarioButtons.forEach((button) => {
+                    button.classList.toggle("active", button.dataset.horario === horaInput.value);
+                });
+            }
+
+            function renderizarHorarios() {
+                const horariosAtivos = obterHorariosAtivos();
+
+                if (!horariosAtivos.includes(horaInput.value)) {
+                    horaInput.value = horariosAtivos[0] || "";
+                }
+
+                horarioGrid.innerHTML = "";
+
+                horariosAtivos.forEach((horario) => {
+                    const botao = document.createElement("button");
+                    botao.type = "button";
+                    botao.className = "btn btn-outline-custom horario-btn";
+                    botao.dataset.horario = horario;
+                    botao.textContent = horario;
+                    botao.addEventListener("click", async () => {
+                        horaInput.value = horario;
+                        marcarHorarioSelecionado();
+                        atualizarDataHoraCombinada();
+                        await atualizarMesasOcupadas();
+                    });
+                    horarioGrid.appendChild(botao);
+                });
+
+                marcarHorarioSelecionado();
+            }
+
+            function marcarMesaSelecionada() {
+                mesaButtons.forEach((button) => {
+                    const numero = button.dataset.mesa;
+                    button.classList.toggle("selecionada", numero === mesaInput.value && !button.disabled);
+                });
+            }
+
+            async function atualizarMesasOcupadas() {
+                if (!dataInput?.value || !horaInput?.value) {
+                    return;
+                }
+
+                const url = `/reservas/disponibilidade?data=${encodeURIComponent(dataInput.value)}&hora=${encodeURIComponent(horaInput.value)}`;
+                const response = await fetch(url, { headers: { "Accept": "application/json" } });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const payload = await response.json();
+                const ocupadas = new Set((payload.mesasOcupadas || []).map((mesa) => String(mesa)));
+
+                mesaButtons.forEach((button) => {
+                    const numeroMesa = button.dataset.mesa;
+                    const estaOcupada = ocupadas.has(numeroMesa);
+                    button.disabled = estaOcupada;
+                    button.classList.toggle("ocupada", estaOcupada);
+                });
+
+                if (mesaInput.value && ocupadas.has(mesaInput.value)) {
+                    mesaInput.value = "";
+                }
+
+                marcarMesaSelecionada();
+            }
+
+            mesaButtons.forEach((button) => {
+                button.addEventListener("click", () => {
+                    if (button.disabled) {
+                        return;
+                    }
+
+                    mesaInput.value = button.dataset.mesa;
+                    marcarMesaSelecionada();
+                });
+            });
+
+            dataInput?.addEventListener("change", async () => {
+                atualizarDataHoraCombinada();
+                await atualizarMesasOcupadas();
+            });
+
+            periodoSwitch?.addEventListener("click", async () => {
+                periodoInput.value = periodoInput.value === "noite" ? "dia" : "noite";
+                atualizarTextoJanela();
+                aplicarTemaVisual();
+                renderizarHorarios();
+                atualizarDataHoraCombinada();
+                await atualizarMesasOcupadas();
+            });
+
+            iconeDia?.addEventListener("click", async () => {
+                periodoInput.value = "dia";
+                atualizarTextoJanela();
+                aplicarTemaVisual();
+                renderizarHorarios();
+                atualizarDataHoraCombinada();
+                await atualizarMesasOcupadas();
+            });
+
+            iconeNoite?.addEventListener("click", async () => {
+                periodoInput.value = "noite";
+                atualizarTextoJanela();
+                aplicarTemaVisual();
+                renderizarHorarios();
+                atualizarDataHoraCombinada();
+                await atualizarMesasOcupadas();
+            });
+
+            periodoInput.value = periodoInput.value === "noite" ? "noite" : "dia";
+            atualizarTextoJanela();
+            aplicarTemaVisual();
+            renderizarHorarios();
+            atualizarDataHoraCombinada();
+            marcarMesaSelecionada();
+            atualizarMesasOcupadas();
+        })();
+    </script>
+}

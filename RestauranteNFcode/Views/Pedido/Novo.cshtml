@@ -1,0 +1,413 @@
+﻿@model CriarPedidoViewModel
+@{
+    ViewData["Title"] = "Novo Pedido";
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card card-nf">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Montar pedido</h1>
+                <p class="text-muted small">Selecione os itens e defina o tipo de atendimento.</p>
+
+                <form asp-action="Novo" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="PeriodoPedido" class="form-label"></label>
+                            <select asp-for="PeriodoPedido" class="form-select" id="periodoPedido">
+                                <option value="1">Almoço</option>
+                                <option value="2">Jantar</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="TipoAtendimento" class="form-label"></label>
+                            <select asp-for="TipoAtendimento" class="form-select" id="tipoAtendimento">
+                                <option value="@((int)TipoAtendimento.Presencial)">Presencial</option>
+                                <option value="@((int)TipoAtendimento.DeliveryProprio)">Delivery Próprio</option>
+                                <option value="@((int)TipoAtendimento.DeliveryAplicativo)">Delivery App</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="blocoEndereco" class="mt-3 d-none">
+                        <label asp-for="EnderecoId" class="form-label"></label>
+                        <select asp-for="EnderecoId" class="form-select">
+                            <option value="">Selecione o endereço</option>
+                            @foreach (var endereco in Model.EnderecosUsuario)
+                            {
+                                <option value="@endereco.Id">@endereco.EnderecoCompleto</option>
+                            }
+                        </select>
+                        <div class="alert alert-warning mt-2 mb-2 @(Model.EnderecosUsuario.Any() ? "d-none" : "")" id="avisoSemEndereco">Você ainda não tem endereço salvo. Cadastre um abaixo para concluir o pedido.</div>
+                        <div class="form-check mt-2">
+                            <input asp-for="UsarNovoEndereco" class="form-check-input" id="usarNovoEndereco" />
+                            <label asp-for="UsarNovoEndereco" class="form-check-label"></label>
+                        </div>
+                        <span asp-validation-for="EnderecoId" class="text-danger"></span>
+
+                        <div id="blocoNovoEndereco" class="mt-3 d-none border rounded-3 p-3">
+                            <h3 class="h6 mb-3">Novo endereço</h3>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label asp-for="NovoEnderecoLogradouro" class="form-label"></label>
+                                    <input asp-for="NovoEnderecoLogradouro" class="form-control" />
+                                    <span asp-validation-for="NovoEnderecoLogradouro" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="NovoEnderecoNumero" class="form-label"></label>
+                                    <input asp-for="NovoEnderecoNumero" class="form-control" />
+                                    <span asp-validation-for="NovoEnderecoNumero" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-5">
+                                    <label asp-for="NovoEnderecoBairro" class="form-label"></label>
+                                    <input asp-for="NovoEnderecoBairro" class="form-control" />
+                                    <span asp-validation-for="NovoEnderecoBairro" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-5">
+                                    <label asp-for="NovoEnderecoCidade" class="form-label"></label>
+                                    <input asp-for="NovoEnderecoCidade" class="form-control" />
+                                    <span asp-validation-for="NovoEnderecoCidade" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-2">
+                                    <label asp-for="NovoEnderecoEstado" class="form-label"></label>
+                                    <input asp-for="NovoEnderecoEstado" class="form-control text-uppercase" maxlength="2" />
+                                    <span asp-validation-for="NovoEnderecoEstado" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="NovoEnderecoCep" class="form-label"></label>
+                                    <input asp-for="NovoEnderecoCep" class="form-control" maxlength="8" inputmode="numeric" pattern="\d{8}" placeholder="00000000" />
+                                    <span asp-validation-for="NovoEnderecoCep" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-8">
+                                    <label asp-for="NovoEnderecoComplemento" class="form-label"></label>
+                                    <input asp-for="NovoEnderecoComplemento" class="form-control" />
+                                    <span asp-validation-for="NovoEnderecoComplemento" class="text-danger"></span>
+                                </div>
+                                <div class="col-12 d-flex align-items-center gap-3">
+                                    <button type="button" class="btn btn-outline-custom btn-sm" id="btnConfirmarEndereco">Confirmar endereço</button>
+                                    <small class="text-muted" id="statusEnderecoConfirmado">Preencha os campos e confirme o endereço.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="blocoAplicativo" class="mt-3 d-none">
+                        <label asp-for="NomeAplicativo" class="form-label"></label>
+                        <select asp-for="NomeAplicativo" class="form-select">
+                            <option value="">Selecione o app parceiro</option>
+                            @foreach (var app in Model.AplicativosParceiros)
+                            {
+                                <option value="@app">@app</option>
+                            }
+                        </select>
+                        <span asp-validation-for="NomeAplicativo" class="text-danger"></span>
+                    </div>
+
+                    <div class="mt-3">
+                        <label asp-for="Observacoes" class="form-label"></label>
+                        <textarea asp-for="Observacoes" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <hr class="my-4" />
+                    <h2 class="h5 mb-3">Itens disponíveis</h2>
+                    <span asp-validation-for="ItemIdsSelecionados" class="text-danger d-block mb-2"></span>
+
+                    <div class="row g-3">
+                        @foreach (var grupo in Model.ItensDisponiveis.GroupBy(item => item.Periodo).OrderBy(grupo => grupo.Key))
+                        {
+                            var tituloPeriodo = (int)grupo.Key == 1 ? "Almoço" : "Jantar";
+                            <div class="col-md-6">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <h3 class="h6 mb-3">@tituloPeriodo</h3>
+                                    @foreach (var item in grupo)
+                                    {
+                                        <div class="form-check mb-2 pedido-item" data-periodo="@((int)item.Periodo)">
+                                            <input
+                                                class="form-check-input item-check"
+                                                type="checkbox"
+                                                name="ItemIdsSelecionados"
+                                                value="@item.Id"
+                                                data-item-id="@item.Id"
+                                                data-periodo="@((int)item.Periodo)"
+                                                data-preco="@item.Preco.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-is-chef="@item.SugestaoDoChefe.ToString().ToLowerInvariant()"
+                                                id="item_@item.Id"
+                                                @(Model.ItemIdsSelecionados.Contains(item.Id) ? "checked" : null) />
+                                            <label class="form-check-label d-flex justify-content-between w-100" for="item_@item.Id">
+                                                <span>@item.Nome</span>
+                                                <span class="text-muted text-nowrap">R$ @item.Preco.ToString("N2")</span>
+                                            </label>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn btn-purple w-100 mt-4">Confirmar pedido</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-nf h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Resumo do pedido</h2>
+                <div class="small text-muted mb-3" id="resumoOrigem">Selecione itens para calcular o total.</div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal</span>
+                    <strong id="resumoSubtotal">R$ 0,00</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Desconto Sugestão do Chef</span>
+                    <strong id="resumoDesconto">- R$ 0,00</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Taxa de entrega</span>
+                    <strong id="resumoTaxa">R$ 0,00</strong>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5">
+                    <span>Total final</span>
+                    <strong id="resumoTotal">R$ 0,00</strong>
+                </div>
+
+                <hr class="my-4" />
+                <h3 class="h6">Regras</h3>
+                <ul class="small text-muted ps-3 mb-0">
+                    <li>Apenas a sugestão do chef do dia recebe 20% off.</li>
+                    <li>Delivery próprio tem taxa fixa de R$ 7,00.</li>
+                    <li>Delivery App cobra 4% no almoço e 6% no jantar.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const tipoAtendimento = document.getElementById("tipoAtendimento");
+            const blocoEndereco = document.getElementById("blocoEndereco");
+            const blocoNovoEndereco = document.getElementById("blocoNovoEndereco");
+            const blocoAplicativo = document.getElementById("blocoAplicativo");
+            const usarNovoEndereco = document.getElementById("usarNovoEndereco");
+            const selectEndereco = document.getElementById("EnderecoId");
+            const avisoSemEndereco = document.getElementById("avisoSemEndereco");
+            const btnConfirmarEndereco = document.getElementById("btnConfirmarEndereco");
+            const statusEnderecoConfirmado = document.getElementById("statusEnderecoConfirmado");
+            const periodoPedido = document.getElementById("periodoPedido");
+            const itens = document.querySelectorAll(".pedido-item");
+            const checks = document.querySelectorAll(".item-check");
+
+            const resumoSubtotal = document.getElementById("resumoSubtotal");
+            const resumoDesconto = document.getElementById("resumoDesconto");
+            const resumoTaxa = document.getElementById("resumoTaxa");
+            const resumoTotal = document.getElementById("resumoTotal");
+            const resumoOrigem = document.getElementById("resumoOrigem");
+
+            const taxaFixaProprio = @Model.TaxaFixaDeliveryProprio.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            const taxaAppDiurna = @Model.TaxaPercentualAppDiurno.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            const taxaAppNoturna = @Model.TaxaPercentualAppNoturno.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            let possuiEnderecos = @Model.EnderecosUsuario.Any().ToString().ToLowerInvariant();
+            const campoLogradouro = document.getElementById("NovoEnderecoLogradouro");
+            const campoNumero = document.getElementById("NovoEnderecoNumero");
+            const campoBairro = document.getElementById("NovoEnderecoBairro");
+            const campoCidade = document.getElementById("NovoEnderecoCidade");
+            const campoEstado = document.getElementById("NovoEnderecoEstado");
+            const campoCep = document.getElementById("NovoEnderecoCep");
+            const tokenAntiForgery = document.querySelector("input[name='__RequestVerificationToken']");
+
+            function formatMoney(value) {
+                return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            }
+
+            function atualizarCamposAtendimento() {
+                const tipo = Number(tipoAtendimento.value);
+                const deliveryProprio = tipo === @((int)TipoAtendimento.DeliveryProprio);
+                const deliveryApp = tipo === @((int)TipoAtendimento.DeliveryAplicativo);
+                const atendimentoComEntrega = deliveryProprio || deliveryApp;
+
+                blocoEndereco.classList.toggle("d-none", !atendimentoComEntrega);
+                blocoAplicativo.classList.toggle("d-none", !deliveryApp);
+                atualizarBlocoNovoEndereco(atendimentoComEntrega);
+            }
+
+            function atualizarBlocoNovoEndereco(forcarAtendimentoEntrega = null) {
+                const atendimentoComEntrega = forcarAtendimentoEntrega ?? (
+                    Number(tipoAtendimento.value) === @((int)TipoAtendimento.DeliveryProprio) ||
+                    Number(tipoAtendimento.value) === @((int)TipoAtendimento.DeliveryAplicativo)
+                );
+                const usarNovo = !possuiEnderecos || (usarNovoEndereco && usarNovoEndereco.checked);
+                blocoNovoEndereco?.classList.toggle("d-none", !(atendimentoComEntrega && usarNovo));
+            }
+
+            function validarEnderecoPreenchido() {
+                const cepDigitos = (campoCep?.value || "").replace(/\D/g, "");
+                return !!(campoLogradouro?.value?.trim()
+                    && campoNumero?.value?.trim()
+                    && campoBairro?.value?.trim()
+                    && campoCidade?.value?.trim()
+                    && (campoEstado?.value?.trim()?.length === 2)
+                    && cepDigitos.length === 8);
+            }
+
+            async function salvarEnderecoAgora() {
+                if (!validarEnderecoPreenchido()) {
+                    statusEnderecoConfirmado.textContent = "Preencha logradouro, número, bairro, cidade, estado (UF) e CEP com 8 números.";
+                    statusEnderecoConfirmado.classList.remove("text-success", "text-muted");
+                    statusEnderecoConfirmado.classList.add("text-danger");
+                    return;
+                }
+
+                const payload = new URLSearchParams();
+                payload.set("__RequestVerificationToken", tokenAntiForgery?.value ?? "");
+                payload.set("NovoEnderecoLogradouro", campoLogradouro?.value?.trim() ?? "");
+                payload.set("NovoEnderecoNumero", campoNumero?.value?.trim() ?? "");
+                payload.set("NovoEnderecoBairro", campoBairro?.value?.trim() ?? "");
+                payload.set("NovoEnderecoCidade", campoCidade?.value?.trim() ?? "");
+                payload.set("NovoEnderecoEstado", campoEstado?.value?.trim().toUpperCase() ?? "");
+                payload.set("NovoEnderecoCep", (campoCep?.value ?? "").replace(/\D/g, ""));
+                payload.set("NovoEnderecoComplemento", document.getElementById("NovoEnderecoComplemento")?.value?.trim() ?? "");
+
+                btnConfirmarEndereco.disabled = true;
+                statusEnderecoConfirmado.textContent = "Salvando endereço...";
+                statusEnderecoConfirmado.classList.remove("text-success", "text-danger", "text-muted");
+                statusEnderecoConfirmado.classList.add("text-muted");
+
+                try {
+                    const resposta = await fetch("/pedidos/enderecos", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+                        body: payload.toString()
+                    });
+
+                    const dados = await resposta.json();
+                    if (!resposta.ok || !dados?.sucesso) {
+                        throw new Error(dados?.mensagem || "Não foi possível salvar o endereço.");
+                    }
+
+                    const id = String(dados.id);
+                    const descricao = dados.enderecoCompleto || "Endereço salvo";
+                    if (selectEndereco && !selectEndereco.querySelector(`option[value="${id}"]`)) {
+                        const option = document.createElement("option");
+                        option.value = id;
+                        option.textContent = descricao;
+                        selectEndereco.appendChild(option);
+                    }
+
+                    if (selectEndereco) {
+                        selectEndereco.value = id;
+                    }
+
+                    possuiEnderecos = true;
+                    if (avisoSemEndereco) {
+                        avisoSemEndereco.classList.add("d-none");
+                    }
+
+                    if (usarNovoEndereco) {
+                        usarNovoEndereco.checked = false;
+                    }
+
+                    atualizarBlocoNovoEndereco();
+
+                    statusEnderecoConfirmado.textContent = dados.mensagem || "Endereço confirmado para entrega.";
+                    statusEnderecoConfirmado.classList.remove("text-danger", "text-muted");
+                    statusEnderecoConfirmado.classList.add("text-success");
+                } catch (erro) {
+                    statusEnderecoConfirmado.textContent = erro?.message || "Erro ao salvar endereço.";
+                    statusEnderecoConfirmado.classList.remove("text-success", "text-muted");
+                    statusEnderecoConfirmado.classList.add("text-danger");
+                } finally {
+                    btnConfirmarEndereco.disabled = false;
+                }
+            }
+
+            function atualizarItensPorPeriodo() {
+                const periodo = Number(periodoPedido.value);
+
+                itens.forEach((item) => {
+                    const itemPeriodo = Number(item.getAttribute("data-periodo"));
+                    const visivel = itemPeriodo === periodo;
+                    item.classList.toggle("d-none", !visivel);
+
+                    if (!visivel) {
+                        const input = item.querySelector("input[type='checkbox']");
+                        if (input) input.checked = false;
+                    }
+                });
+            }
+
+            function atualizarResumo() {
+                const periodo = Number(periodoPedido.value);
+                const tipo = Number(tipoAtendimento.value);
+
+                let subtotal = 0;
+                let desconto = 0;
+
+                checks.forEach(check => {
+                    if (!check.checked) return;
+                    const preco = Number(check.dataset.preco || "0");
+                    const isChef = (check.dataset.isChef || "false") === "true";
+                    subtotal += preco;
+
+                    if (isChef) {
+                        desconto += preco * 0.20;
+                    }
+                });
+
+                const subtotalComDesconto = Math.max(0, subtotal - desconto);
+                let taxa = 0;
+                let origem = "Atendimento presencial: total = subtotal com desconto.";
+
+                if (tipo === @((int)TipoAtendimento.DeliveryProprio)) {
+                    taxa = subtotalComDesconto > 0 ? taxaFixaProprio : 0;
+                    origem = `Delivery próprio: ${formatMoney(subtotalComDesconto)} + taxa fixa ${formatMoney(taxa)}.`;
+                } else if (tipo === @((int)TipoAtendimento.DeliveryAplicativo)) {
+                    const percentual = periodo === 1 ? taxaAppDiurna : taxaAppNoturna;
+                    taxa = subtotalComDesconto * percentual;
+                    origem = `Delivery App: ${formatMoney(subtotalComDesconto)} + taxa ${(percentual * 100).toFixed(0)}% (${formatMoney(taxa)}).`;
+                }
+
+                const total = subtotalComDesconto + taxa;
+
+                resumoSubtotal.textContent = formatMoney(subtotal);
+                resumoDesconto.textContent = `- ${formatMoney(desconto)}`;
+                resumoTaxa.textContent = formatMoney(taxa);
+                resumoTotal.textContent = formatMoney(total);
+                resumoOrigem.textContent = origem;
+            }
+
+            tipoAtendimento.addEventListener("change", () => {
+                atualizarCamposAtendimento();
+                atualizarResumo();
+            });
+
+            periodoPedido.addEventListener("change", () => {
+                atualizarItensPorPeriodo();
+                atualizarResumo();
+            });
+
+            checks.forEach(check => check.addEventListener("change", atualizarResumo));
+            usarNovoEndereco?.addEventListener("change", () => atualizarBlocoNovoEndereco());
+            campoCep?.addEventListener("input", () => {
+                campoCep.value = campoCep.value.replace(/\D/g, "").slice(0, 8);
+            });
+            campoEstado?.addEventListener("input", () => {
+                campoEstado.value = campoEstado.value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 2);
+            });
+            btnConfirmarEndereco?.addEventListener("click", salvarEnderecoAgora);
+
+            atualizarCamposAtendimento();
+            atualizarItensPorPeriodo();
+            atualizarResumo();
+        })();
+    </script>
+}
+

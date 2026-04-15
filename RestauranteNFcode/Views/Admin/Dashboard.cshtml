@@ -1,0 +1,667 @@
+﻿@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard Administrativo";
+    var todosPratos = Model.ItensAlmoco
+        .Concat(Model.ItensJantar)
+        .OrderBy(p => p.Periodo)
+        .ThenByDescending(p => p.Ativo)
+        .ThenBy(p => p.Nome)
+        .ToList();
+    var configuracaoNoiteAtiva = Model.PeriodoConfiguracaoSelecionado == 2;
+    var horaInicioAtual = configuracaoNoiteAtiva ? Model.HoraInicioReservaJantar : Model.HoraInicioReservaAlmoco;
+    var horaFimAtual = configuracaoNoiteAtiva ? Model.HoraFimReservaJantar : Model.HoraFimReservaAlmoco;
+    var intervaloAtual = configuracaoNoiteAtiva ? Model.IntervaloReservaJantarMinutos : Model.IntervaloReservaAlmocoMinutos;
+    var limiteAtivos = AdminDashboardViewModel.LimiteAtivosPorPeriodo;
+    var limiteAlmocoAtingido = Model.QuantidadeAtivosAlmoco >= limiteAtivos;
+    var limiteJantarAtingido = Model.QuantidadeAtivosJantar >= limiteAtivos;
+}
+
+<header class="hero-section text-center pb-0">
+    <div class="container position-relative" style="z-index: 1;">
+        <div class="mb-4 d-flex justify-content-center" style="min-height: 220px; align-items: center;">
+            <div class="logo-shell">
+                <model-viewer src="/assets/logo3d.glb" alt="NFcode 3D" camera-controls auto-rotate shadow-intensity="1" style="width:100%; height:100%; background: transparent;"></model-viewer>
+            </div>
+        </div>
+        <h1 class="h4 mb-2">Painel do Administrador</h1>
+        <p class="text-muted mb-4">Controle total de pratos, pedidos e reservas.</p>
+        <div class="d-flex justify-content-center gap-3 flex-column flex-sm-row">
+            <a class="btn btn-purple rounded-pill px-4" href="#pedidos-gerais">Pedidos gerais</a>
+            <a class="btn btn-outline-custom rounded-pill px-4" href="#reservas-gerais">Reservas gerais</a>
+        </div>
+    </div>
+</header>
+
+@if (TempData["MensagemSucesso"] is string msgSucesso)
+{
+    <div class="alert alert-success">@msgSucesso</div>
+}
+@if (TempData["MensagemErro"] is string msgErro)
+{
+    <div class="alert alert-danger">@msgErro</div>
+}
+
+<section class="container py-4">
+    <div class="card card-nf mb-4 config-reserva-card @(configuracaoNoiteAtiva ? "periodo-noite" : "periodo-dia")" id="configReservaCard">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h2 class="h6 mb-0" id="tituloConfigReserva">@(configuracaoNoiteAtiva ? "Configuração de reservas do jantar" : "Configuração de reservas do almoço")</h2>
+                <div class="periodo-toggle-shell">
+                    <button type="button" class="periodo-icone sol" id="iconeAlmoco" aria-label="Almoço">&#9728;</button>
+                    <button
+                        type="button"
+                        class="periodo-toggle @(configuracaoNoiteAtiva ? "noite" : "dia")"
+                        id="periodoReservaSwitch"
+                        role="switch"
+                        aria-checked="@(configuracaoNoiteAtiva ? "true" : "false")">
+                        <span class="periodo-bola"></span>
+                    </button>
+                    <button type="button" class="periodo-icone lua" id="iconeJantar" aria-label="Jantar">&#9790;</button>
+                </div>
+            </div>
+            <form asp-action="AtualizarConfiguracaoReserva" method="post" class="row g-3">
+                <input type="hidden" name="dataSugestao" value="@Model.DataSugestao.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="periodoReservaConfig" id="periodoReservaConfig" value="@Model.PeriodoConfiguracaoSelecionado" />
+                <div class="col-md-4">
+                    <label class="form-label">Hora inicial</label>
+                    <input class="form-control" id="horaInicioReserva" type="time" name="horaInicioReserva" value="@horaInicioAtual.ToString("HH:mm")" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Hora final</label>
+                    <input class="form-control" id="horaFimReserva" type="time" name="horaFimReserva" value="@horaFimAtual.ToString("HH:mm")" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Intervalo entre horários (min)</label>
+                    <input class="form-control" id="intervaloReservaMinutos" type="number" name="intervaloReservaMinutos" min="5" max="120" step="5" value="@intervaloAtual" required />
+                </div>
+                <div class="col-12 d-grid d-md-flex justify-content-md-end">
+                    <button class="btn btn-purple" type="submit">Salvar janela de reservas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card card-nf mb-4">
+        <div class="card-body">
+            <h2 class="h6 mb-3">Sugestão do chef do dia (1 almoço + 1 jantar)</h2>
+            <form asp-action="AtualizarSugestoes" method="post" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Data de referência</label>
+                    <input class="form-control" type="date" name="dataSugestao" value="@Model.DataSugestao.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Sugestão do almoço</label>
+                    <select class="form-select" name="sugestaoAlmocoId">
+                        <option value="">Sem sugestao</option>
+                        @foreach (var opcao in Model.OpcoesAlmoco)
+                        {
+                            <option value="@opcao.Id" selected="@(Model.SugestaoAlmocoId == opcao.Id ? "selected" : null)">@opcao.Nome</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Sugestão do jantar</label>
+                    <select class="form-select" name="sugestaoJantarId">
+                        <option value="">Sem sugestao</option>
+                        @foreach (var opcao in Model.OpcoesJantar)
+                        {
+                            <option value="@opcao.Id" selected="@(Model.SugestaoJantarId == opcao.Id ? "selected" : null)">@opcao.Nome</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-1 d-grid">
+                    <button class="btn btn-purple" type="submit">Salvar</button>
+                </div>
+            </form>
+            <div class="d-flex gap-2 mt-3">
+                @if (Model.SugestaoAlmocoId.HasValue)
+                {
+                    <form asp-action="RemoverSugestao" method="post" class="d-inline">
+                        <input type="hidden" name="dataSugestao" value="@Model.DataSugestao.ToString("yyyy-MM-dd")" />
+                        <input type="hidden" name="periodo" value="1" />
+                        <button type="submit" class="btn btn-outline-custom btn-sm">Remover almoço</button>
+                    </form>
+                }
+                @if (Model.SugestaoJantarId.HasValue)
+                {
+                    <form asp-action="RemoverSugestao" method="post" class="d-inline">
+                        <input type="hidden" name="dataSugestao" value="@Model.DataSugestao.ToString("yyyy-MM-dd")" />
+                        <input type="hidden" name="periodo" value="2" />
+                        <button type="submit" class="btn btn-outline-custom btn-sm">Remover jantar</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="card card-nf mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h2 class="h6 mb-0">Adicionar prato ao cardápio</h2>
+                <small class="text-muted">
+                    Ativos almoço: <strong>@Model.QuantidadeAtivosAlmoco/@limiteAtivos</strong> |
+                    Ativos jantar: <strong>@Model.QuantidadeAtivosJantar/@limiteAtivos</strong>
+                </small>
+            </div>
+            @if (limiteAlmocoAtingido || limiteJantarAtingido)
+            {
+                <div class="alert alert-warning py-2 mb-3">
+                    Limite de @limiteAtivos pratos ativos por periodo atingido em
+                    @(limiteAlmocoAtingido && limiteJantarAtingido ? "almoço e jantar" : limiteAlmocoAtingido ? "almoço" : "jantar").
+                    Desative um prato para ativar outro.
+                </div>
+            }
+            <form asp-action="AdicionarPrato" method="post" class="row g-3">
+                <input type="hidden" name="dataSugestao" value="@Model.DataSugestao.ToString("yyyy-MM-dd")" />
+                <div class="col-md-4">
+                    <label class="form-label">Nome do prato</label>
+                    <input class="form-control" type="text" name="nomePrato" maxlength="140" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Descrição</label>
+                    <input class="form-control" type="text" name="descricaoPrato" maxlength="250" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Preço</label>
+                    <input class="form-control" type="text" name="precoPrato" placeholder="10,90" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Período</label>
+                    <select class="form-select" name="periodoPrato" required>
+                        <option value="1">Almoço</option>
+                        <option value="2">Jantar</option>
+                        <option value="3">Ambos</option>
+                    </select>
+                </div>
+                <div class="col-12 d-grid d-md-flex justify-content-md-end">
+                    <button class="btn btn-purple" type="submit">Adicionar prato</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card card-nf mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Editar e remover pratos</h2>
+                <small class="text-muted">No maximo @limiteAtivos ativos por periodo. Desative em vez de apagar.</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width: 260px;">Prato</th>
+                            <th style="min-width: 240px;">Descrição</th>
+                            <th style="min-width: 120px;">Preço</th>
+                            <th style="min-width: 130px;">Período</th>
+                            <th style="min-width: 160px;">Prato do Chef</th>
+                            <th style="min-width: 120px;">Ativo</th>
+                            <th class="text-end" style="min-width: 170px;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var prato in todosPratos)
+                        {
+                            var periodoAtual = (int)prato.Periodo == 1 ? 1 : 2;
+                            var switchId = $"chef_{prato.Id}";
+                            var ativoSwitchId = $"ativo_{prato.Id}";
+                            var editFormId = $"edit_{prato.Id}";
+                            <tr class="@(prato.Ativo ? string.Empty : "table-secondary")">
+                                <td>
+                                    <input class="form-control form-control-sm" type="text" name="nomePrato" value="@prato.Nome" maxlength="140" required form="@editFormId" />
+                                    @if (!prato.Ativo)
+                                    {
+                                        <small class="text-muted d-block mt-1">Inativo</small>
+                                    }
+                                </td>
+                                <td>
+                                    <input class="form-control form-control-sm" type="text" name="descricaoPrato" value="@prato.Descricao" maxlength="250" form="@editFormId" />
+                                </td>
+                                <td>
+                                    <input class="form-control form-control-sm" type="text" name="precoPrato" value="@prato.Preco.ToString("N2")" required form="@editFormId" />
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm" name="periodoPrato" required form="@editFormId">
+                                        <option value="1" selected="@(periodoAtual == 1 ? "selected" : null)">Almoço</option>
+                                        <option value="2" selected="@(periodoAtual == 2 ? "selected" : null)">Jantar</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <div class="form-check form-switch mb-0">
+                                        <input
+                                            class="form-check-input"
+                                            type="checkbox"
+                                            role="switch"
+                                            id="@switchId"
+                                            name="pratoDoChefe"
+                                            value="true"
+                                            checked="@prato.SugestaoDoChefe"
+                                            form="@editFormId" />
+                                        <label class="form-check-label small" for="@switchId">@(prato.SugestaoDoChefe ? "Ligado" : "Desligado")</label>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="form-check form-switch mb-0">
+                                        <input
+                                            class="form-check-input"
+                                            type="checkbox"
+                                            role="switch"
+                                            id="@ativoSwitchId"
+                                            name="pratoAtivo"
+                                            value="true"
+                                            checked="@prato.Ativo"
+                                            form="@editFormId" />
+                                        <label class="form-check-label small" for="@ativoSwitchId">@(prato.Ativo ? "Ativo" : "Inativo")</label>
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <button type="submit" class="btn btn-purple btn-sm" form="@editFormId">Salvar</button>
+                                    </div>
+                                    <form id="@editFormId" asp-action="EditarPrato" method="post" class="d-none">
+                                        <input type="hidden" name="dataSugestao" value="@Model.DataSugestao.ToString("yyyy-MM-dd")" />
+                                        <input type="hidden" name="itemId" value="@prato.Id" />
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card card-nf h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 mb-0">Cardápio do Almoço</h3>
+                        <span class="badge bg-light text-purple border">Dia</span>
+                    </div>
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        @foreach (var item in Model.ItensAlmoco.Where(item => item.Ativo))
+                        {
+                            var ativo = item.SugestaoDoChefe;
+                            <div class="col">
+                                <div class="card menu-card card-nf p-3 h-100 @(ativo ? "chef-special" : "")">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5 class="mb-1">@item.Nome</h5>
+                                            <small class="text-muted">@item.Descricao</small>
+                                        </div>
+                                        @if (ativo)
+                                        {
+                                            <span class="badge badge-chef text-white">Chef</span>
+                                        }
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center pt-3 mt-auto border-top">
+                                        @if (ativo)
+                                        {
+                                            <div>
+                                                <span class="text-muted text-decoration-line-through small me-2">R$ @item.Preco.ToString("N2")</span>
+                                                <strong class="text-purple">R$ @Math.Round(item.Preco * 0.8m, 2).ToString("N2")</strong>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <strong>R$ @item.Preco.ToString("N2")</strong>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card card-nf h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 mb-0">Cardápio do Jantar</h3>
+                        <span class="badge bg-light text-orange border">Noite</span>
+                    </div>
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        @foreach (var item in Model.ItensJantar.Where(item => item.Ativo))
+                        {
+                            var ativo = item.SugestaoDoChefe;
+                            <div class="col">
+                                <div class="card menu-card card-nf p-3 h-100 @(ativo ? "chef-special" : "")">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5 class="mb-1">@item.Nome</h5>
+                                            <small class="text-muted">@item.Descricao</small>
+                                        </div>
+                                        @if (ativo)
+                                        {
+                                            <span class="badge badge-chef text-white">Chef</span>
+                                        }
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center pt-3 mt-auto border-top">
+                                        @if (ativo)
+                                        {
+                                            <div>
+                                                <span class="text-muted text-decoration-line-through small me-2">R$ @item.Preco.ToString("N2")</span>
+                                                <strong class="text-purple">R$ @Math.Round(item.Preco * 0.8m, 2).ToString("N2")</strong>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <strong>R$ @item.Preco.ToString("N2")</strong>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <form class="row g-3 mb-4" method="get">
+        <div class="col-sm-4 col-md-3">
+            <label class="form-label">Início</label>
+            <input class="form-control" type="date" name="dataInicio" value="@Model.DataInicio:yyyy-MM-dd" />
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <label class="form-label">Fim</label>
+            <input class="form-control" type="date" name="dataFim" value="@Model.DataFim:yyyy-MM-dd" />
+        </div>
+        <div class="col-sm-4 col-md-3 align-self-end">
+            <button class="btn btn-purple w-100" type="submit">Atualizar relatórios</button>
+        </div>
+    </form>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card card-nf h-100">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Faturamento por tipo de atendimento</h2>
+                    @if (!Model.FaturamentoPorTipo.Any())
+                    {
+                        <div class="alert alert-info">Nenhum pedido no periodo.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var fat in Model.FaturamentoPorTipo.OrderByDescending(f => f.ValorTotal))
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>@fat.Tipo</span>
+                                    <strong>R$ @fat.ValorTotal.ToString("N2")</strong>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card card-nf h-100">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Itens mais vendidos</h2>
+                    @if (!Model.ItensMaisVendidos.Any())
+                    {
+                        <div class="alert alert-info">Nenhuma venda no periodo.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Item</th>
+                                        <th class="text-center">Qtd</th>
+                                        <th class="text-end">Total</th>
+                                        <th class="text-center">Prato do chef</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.ItensMaisVendidos)
+                                    {
+                                        <tr>
+                                            <td>@item.Nome</td>
+                                            <td class="text-center">@item.Quantidade</td>
+                                            <td class="text-end">R$ @item.ValorTotal.ToString("N2")</td>
+                                            <td class="text-center">
+                                                @if (item.SugestaoDoChefe)
+                                                {
+                                                    <span class="badge bg-success">Sim</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Não</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1" id="pedidos-gerais">
+        <div class="col-lg-7">
+            <div class="card card-nf h-100">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Pedidos gerais (últimos 15)</h2>
+                    @if (!Model.PedidosRecentes.Any())
+                    {
+                        <div class="alert alert-info">Nenhum pedido encontrado.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Cliente</th>
+                                        <th>Data</th>
+                                        <th>Itens</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var pedido in Model.PedidosRecentes)
+                                    {
+                                        <tr>
+                                            <td>@pedido.Usuario?.Nome</td>
+                                            <td>@pedido.CriadoEm.ToString("dd/MM HH:mm") (@pedido.PeriodoPedido)</td>
+                                            <td>
+                                                @(pedido.ItensSnapshot.Any()
+                                                    ? string.Join(", ", pedido.ItensSnapshot.Select(i => i.NomeItem))
+                                                    : string.Join(", ", pedido.ItensCardapio.Select(i => i.Nome)))
+                                            </td>
+                                            <td class="text-end">R$ @pedido.ValorTotal.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5" id="reservas-gerais">
+            <div class="card card-nf h-100">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Reservas gerais (últimas 15)</h2>
+                    @if (!Model.ReservasRecentes.Any())
+                    {
+                        <div class="alert alert-info">Nenhuma reserva encontrada.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var reserva in Model.ReservasRecentes)
+                            {
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <div>
+                                        <strong>@reserva.Usuario?.Nome</strong><br />
+                                        <small class="text-muted">@reserva.DataHoraReserva.ToString("dd/MM/yyyy HH:mm")</small>
+                                        <small class="d-block text-muted">Mesa: @(reserva.NumeroMesa?.ToString() ?? "-")</small>
+                                    </div>
+                                    <span class="badge bg-light text-purple border">@reserva.QuantidadePessoas pessoa(s)</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .config-reserva-card {
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .config-reserva-card.periodo-dia {
+        background-color: #ffffff;
+    }
+
+    .config-reserva-card.periodo-noite {
+        background-color: #0f172a;
+        border-color: #2e3f5c;
+        color: #e2e8f0;
+    }
+
+    .config-reserva-card.periodo-noite .text-muted,
+    .config-reserva-card.periodo-noite .form-label {
+        color: #b8c5db !important;
+    }
+
+    .config-reserva-card.periodo-noite .form-control {
+        background: #0b1220;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    .periodo-toggle-shell {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        border: 1px solid #d7dde7;
+        border-radius: 999px;
+        padding: 0.35rem 0.6rem;
+        background: #f4f6fb;
+    }
+
+    .config-reserva-card.periodo-noite .periodo-toggle-shell {
+        border-color: #3b4d6c;
+        background: #111c30;
+    }
+
+    .periodo-icone {
+        width: 26px;
+        height: 26px;
+        border: none;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        line-height: 1;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .periodo-icone.sol {
+        color: #7e22ce;
+    }
+
+    .periodo-icone.lua {
+        color: #f97316;
+    }
+
+    .periodo-toggle {
+        width: 60px;
+        height: 30px;
+        border-radius: 999px;
+        border: 1px solid #cdd5e3;
+        background: #eef2f8;
+        padding: 2px;
+        position: relative;
+        cursor: pointer;
+    }
+
+    .periodo-bola {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #a8acb3;
+        display: block;
+        transform: translateX(0);
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .periodo-toggle.noite .periodo-bola {
+        transform: translateX(28px);
+        background: #6b7280;
+    }
+</style>
+
+@section Scripts {
+    <script type="module" src="https://unpkg.com/@@google/model-viewer/dist/model-viewer.min.js"></script>
+    <script>
+        (() => {
+            const switchPeriodo = document.getElementById("periodoReservaSwitch");
+            const iconeAlmoco = document.getElementById("iconeAlmoco");
+            const iconeJantar = document.getElementById("iconeJantar");
+            const hiddenPeriodo = document.getElementById("periodoReservaConfig");
+            const titulo = document.getElementById("tituloConfigReserva");
+            const card = document.getElementById("configReservaCard");
+            const horaInicio = document.getElementById("horaInicioReserva");
+            const horaFim = document.getElementById("horaFimReserva");
+            const intervalo = document.getElementById("intervaloReservaMinutos");
+
+            if (!switchPeriodo || !hiddenPeriodo || !titulo || !card || !horaInicio || !horaFim || !intervalo) {
+                return;
+            }
+
+            const configDia = {
+                inicio: "@Model.HoraInicioReservaAlmoco.ToString("HH:mm")",
+                fim: "@Model.HoraFimReservaAlmoco.ToString("HH:mm")",
+                intervalo: "@Model.IntervaloReservaAlmocoMinutos"
+            };
+
+            const configNoite = {
+                inicio: "@Model.HoraInicioReservaJantar.ToString("HH:mm")",
+                fim: "@Model.HoraFimReservaJantar.ToString("HH:mm")",
+                intervalo: "@Model.IntervaloReservaJantarMinutos"
+            };
+
+            function aplicarPeriodo(periodoNoite) {
+                const cfg = periodoNoite ? configNoite : configDia;
+                hiddenPeriodo.value = periodoNoite ? "2" : "1";
+                horaInicio.value = cfg.inicio;
+                horaFim.value = cfg.fim;
+                intervalo.value = cfg.intervalo;
+                titulo.textContent = periodoNoite
+                    ? "Configuração de reservas do jantar"
+                    : "Configuração de reservas do almoço";
+                card.classList.toggle("periodo-noite", periodoNoite);
+                card.classList.toggle("periodo-dia", !periodoNoite);
+                switchPeriodo.classList.toggle("noite", periodoNoite);
+                switchPeriodo.classList.toggle("dia", !periodoNoite);
+                switchPeriodo.setAttribute("aria-checked", periodoNoite ? "true" : "false");
+            }
+
+            switchPeriodo.addEventListener("click", () => aplicarPeriodo(hiddenPeriodo.value !== "2"));
+            iconeAlmoco?.addEventListener("click", () => aplicarPeriodo(false));
+            iconeJantar?.addEventListener("click", () => aplicarPeriodo(true));
+            aplicarPeriodo(hiddenPeriodo.value === "2");
+        })();
+    </script>
+}
+
+
+

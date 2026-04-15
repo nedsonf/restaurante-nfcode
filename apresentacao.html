@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apresentação: Arquiteturas Distribuídas Modernas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease-in-out;
+            transform: scale(0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            padding-bottom: 5rem;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gradient-text-danger {
+            background: linear-gradient(to right, #f87171, #fb923c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Bg patterns */
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-grid">
+
+    <!-- Progress Bar -->
+    <div class="fixed top-0 left-0 h-1 bg-slate-800 w-full z-50">
+        <div id="progress-bar" class="h-full bg-sky-500 transition-all duration-300 w-0"></div>
+    </div>
+
+    <!-- Container dos Slides -->
+    <div id="slider-container" class="relative w-full h-screen">
+
+        <!-- Slide 1: Introdução -->
+        <div class="slide active text-center" id="slide-1">
+            <div class="w-full max-w-5xl mx-auto my-auto pt-8">
+                <div class="mb-4 md:mb-6 flex justify-center space-x-4 text-sky-400 text-4xl md:text-5xl">
+                    <i class="fa-solid fa-cloud"></i>
+                    <i class="fa-brands fa-docker"></i>
+                    <i class="fa-solid fa-network-wired"></i>
+                </div>
+                <h1 class="text-4xl sm:text-5xl md:text-7xl font-bold mb-4 md:mb-6 tracking-tight">
+                    Computação em Nuvem <br> e <span class="gradient-text">Arquiteturas Distribuídas</span>
+                </h1>
+                <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-8 md:mb-12">
+                    
+                </p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto w-full">
+                    <div class="glass-panel p-4 md:p-6">
+                        <i class="fa-solid fa-server text-2xl text-sky-500 mb-2 md:mb-3"></i>
+                        <h3 class="font-semibold mb-1">Nuvem (IaaS)</h3>
+                        <p class="text-xs md:text-sm text-slate-400">Infraestrutura como Serviço</p>
+                    </div>
+                    <div class="glass-panel p-4 md:p-6">
+                        <i class="fa-solid fa-diagram-project text-2xl text-purple-500 mb-2 md:mb-3"></i>
+                        <h3 class="font-semibold mb-1">Distribuída</h3>
+                        <p class="text-xs md:text-sm text-slate-400">Descentralização lógica</p>
+                    </div>
+                    <div class="glass-panel p-4 md:p-6">
+                        <i class="fa-solid fa-box text-2xl text-blue-500 mb-2 md:mb-3"></i>
+                        <h3 class="font-semibold mb-1">Contêineres</h3>
+                        <p class="text-xs md:text-sm text-slate-400">Isolamento de serviços</p>
+                    </div>
+                    <div class="glass-panel p-4 md:p-6">
+                        <i class="fa-solid fa-sitemap text-2xl text-indigo-500 mb-2 md:mb-3"></i>
+                        <h3 class="font-semibold mb-1">Orquestração</h3>
+                        <p class="text-xs md:text-sm text-slate-400">O "Maestro" do sistema</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: Cenário: Antigo vs Moderno -->
+        <div class="slide" id="slide-2">
+            <div class="w-full max-w-6xl mx-auto my-auto pt-8">
+                <h2 class="text-3xl md:text-4xl font-bold mb-8 md:mb-12 text-center">A Evolução da Arquitetura</h2>
+                
+                <div class="flex flex-col md:flex-row gap-6 md:gap-8 w-full">
+                    <!-- Modelo Antigo -->
+                    <div class="flex-1 glass-panel p-6 md:p-8 border-t-4 border-t-red-500 relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 md:-right-10 md:-top-10 opacity-10 text-red-500">
+                            <i class="fa-solid fa-cubes text-7xl md:text-9xl"></i>
+                        </div>
+                        <h3 class="text-xl md:text-2xl font-bold text-red-400 mb-4 md:mb-6">Modelo Antigo (Monolítico)</h3>
+                        <ul class="space-y-3 md:space-y-4 text-base md:text-lg">
+                            <li class="flex items-start"><i class="fa-solid fa-xmark text-red-500 mt-1 mr-3"></i> <span>Tudo centralizado em 1 servidor</span></li>
+                            <li class="flex items-start"><i class="fa-solid fa-xmark text-red-500 mt-1 mr-3"></i> <span><strong>Ponto Único de Falha (SPOF):</strong> Um erro derruba tudo</span></li>
+                            <li class="flex items-start"><i class="fa-solid fa-xmark text-red-500 mt-1 mr-3"></i> <span>Escalabilidade Vertical (Cara e Limitada)</span></li>
+                        </ul>
+                    </div>
+
+                    <!-- Modelo Moderno -->
+                    <div class="flex-1 glass-panel p-6 md:p-8 border-t-4 border-t-emerald-500 relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 md:-right-10 md:-top-10 opacity-10 text-emerald-500">
+                            <i class="fa-solid fa-network-wired text-7xl md:text-9xl"></i>
+                        </div>
+                        <h3 class="text-xl md:text-2xl font-bold text-emerald-400 mb-4 md:mb-6">Modelo Moderno (Distribuído)</h3>
+                        <ul class="space-y-3 md:space-y-4 text-base md:text-lg">
+                            <li class="flex items-start"><i class="fa-solid fa-check text-emerald-500 mt-1 mr-3"></i> <span>Microsserviços em contêineres independentes</span></li>
+                            <li class="flex items-start"><i class="fa-solid fa-check text-emerald-500 mt-1 mr-3"></i> <span><strong>Resiliência:</strong> Falhas isoladas não derrubam o sistema</span></li>
+                            <li class="flex items-start"><i class="fa-solid fa-check text-emerald-500 mt-1 mr-3"></i> <span>Escalabilidade Horizontal (Barata e Ágil)</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Tabela Comparativa (NOVO) -->
+        <div class="slide" id="slide-3">
+            <div class="w-full max-w-6xl mx-auto my-auto pt-8">
+                <h2 class="text-3xl md:text-4xl font-bold mb-6 md:mb-10 text-center">Comparação das arquiteturas <span class="gradient-text"></span></h2>
+                
+                <!-- Visão Desktop (Tabela Completa) -->
+                <div class="hidden md:block glass-panel overflow-hidden w-full">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800/50">
+                                <th class="p-5 font-semibold text-slate-300 border-b border-slate-700 w-1/4">Característica</th>
+                                <th class="p-5 font-bold text-red-400 border-b border-slate-700 w-3/8"><i class="fa-solid fa-server mr-2"></i> Arquitetura Antiga</th>
+                                <th class="p-5 font-bold text-emerald-400 border-b border-slate-700 w-3/8"><i class="fa-solid fa-network-wired mr-2"></i> Arquitetura Moderna</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-slate-300">
+                            <tr class="hover:bg-slate-800/30 transition-colors">
+                                <td class="p-5 border-b border-slate-700/50 font-semibold text-white">Estrutura</td>
+                                <td class="p-5 border-b border-slate-700/50 border-r border-slate-700/50 text-red-200">Um bloco único de código/serviços.</td>
+                                <td class="p-5 border-b border-slate-700/50 text-emerald-200">Serviços independentes (Contêineres).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/30 transition-colors bg-slate-800/10">
+                                <td class="p-5 border-b border-slate-700/50 font-semibold text-white">Falhas</td>
+                                <td class="p-5 border-b border-slate-700/50 border-r border-slate-700/50 text-red-200">Um erro derruba o sistema todo.</td>
+                                <td class="p-5 border-b border-slate-700/50 text-emerald-200">Falhas são isoladas em um único serviço.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/30 transition-colors">
+                                <td class="p-5 border-b border-slate-700/50 font-semibold text-white">Custo</td>
+                                <td class="p-5 border-b border-slate-700/50 border-r border-slate-700/50 text-red-200">Caro (precisa de máquinas potentes).</td>
+                                <td class="p-5 border-b border-slate-700/50 text-emerald-200">Otimizado (usa várias máquinas menores).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/30 transition-colors bg-slate-800/10">
+                                <td class="p-5 border-b border-slate-700/50 font-semibold text-white">Localização</td>
+                                <td class="p-5 border-b border-slate-700/50 border-r border-slate-700/50 text-red-200">Centralizada em um único local.</td>
+                                <td class="p-5 border-b border-slate-700/50 text-emerald-200">Geograficamente distribuída (Multi-Cloud).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/30 transition-colors">
+                                <td class="p-5 font-semibold text-white">Manutenção</td>
+                                <td class="p-5 border-r border-slate-700/50 text-red-200">Exige paradas (Downtime) para updates.</td>
+                                <td class="p-5 text-emerald-200">Updates em tempo real sem derrubar o app.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Visão Mobile (Cards Empilhados para Responsividade) -->
+                <div class="block md:hidden space-y-4 w-full pb-8">
+                    <!-- Estrutura -->
+                    <div class="glass-panel p-4">
+                        <h4 class="font-bold text-white mb-3 flex items-center"><i class="fa-solid fa-layer-group text-slate-400 mr-2"></i> Estrutura</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-red-500/10 p-3 rounded border border-red-500/20">
+                                <span class="text-xs text-red-400 font-bold block mb-1">ANTIGA</span>
+                                <span class="text-sm text-slate-300">Um bloco único de código.</span>
+                            </div>
+                            <div class="bg-emerald-500/10 p-3 rounded border border-emerald-500/20">
+                                <span class="text-xs text-emerald-400 font-bold block mb-1">MODERNA</span>
+                                <span class="text-sm text-slate-300">Serviços em Contêineres.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Falhas -->
+                    <div class="glass-panel p-4">
+                        <h4 class="font-bold text-white mb-3 flex items-center"><i class="fa-solid fa-triangle-exclamation text-slate-400 mr-2"></i> Falhas</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-red-500/10 p-3 rounded border border-red-500/20">
+                                <span class="text-xs text-red-400 font-bold block mb-1">ANTIGA</span>
+                                <span class="text-sm text-slate-300">Erro derruba tudo.</span>
+                            </div>
+                            <div class="bg-emerald-500/10 p-3 rounded border border-emerald-500/20">
+                                <span class="text-xs text-emerald-400 font-bold block mb-1">MODERNA</span>
+                                <span class="text-sm text-slate-300">Falhas são isoladas.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Localização -->
+                    <div class="glass-panel p-4">
+                        <h4 class="font-bold text-white mb-3 flex items-center"><i class="fa-solid fa-location-dot text-slate-400 mr-2"></i> Localização</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-red-500/10 p-3 rounded border border-red-500/20">
+                                <span class="text-xs text-red-400 font-bold block mb-1">ANTIGA</span>
+                                <span class="text-sm text-slate-300">Local único (Centralizada).</span>
+                            </div>
+                            <div class="bg-emerald-500/10 p-3 rounded border border-emerald-500/20">
+                                <span class="text-xs text-emerald-400 font-bold block mb-1">MODERNA</span>
+                                <span class="text-sm text-slate-300">Multi-Cloud (Distribuída).</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Manutenção -->
+                    <div class="glass-panel p-4">
+                        <h4 class="font-bold text-white mb-3 flex items-center"><i class="fa-solid fa-screwdriver-wrench text-slate-400 mr-2"></i> Custo e Manutenção</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-red-500/10 p-3 rounded border border-red-500/20">
+                                <span class="text-xs text-red-400 font-bold block mb-1">ANTIGA</span>
+                                <span class="text-sm text-slate-300">Máquinas caras e updates com Downtime.</span>
+                            </div>
+                            <div class="bg-emerald-500/10 p-3 rounded border border-emerald-500/20">
+                                <span class="text-xs text-emerald-400 font-bold block mb-1">MODERNA</span>
+                                <span class="text-sm text-slate-300">Máquinas baratas e updates em tempo real.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Slide 4: O Desastre da OVH -->
+        <div class="slide" id="slide-4">
+            <div class="absolute inset-0 z-0">
+                <!-- Simulando imagem de fundo com gradiente escuro -->
+                <div class="absolute inset-0 bg-gradient-to-b from-[#0f172a] via-[#1e1b4b] to-[#450a0a] opacity-80"></div>
+            </div>
+            
+            <div class="relative z-10 max-w-4xl w-full mx-auto my-auto pt-8">
+                <div class="text-center mb-6 md:mb-8">
+                    <i class="fa-solid fa-fire text-5xl md:text-6xl text-orange-500 mb-3 md:mb-4 animate-pulse"></i>
+                    <h2 class="text-3xl md:text-5xl font-bold mb-2 md:mb-4">O Desastre da <span class="gradient-text-danger">OVHcloud</span></h2>
+                    <p class="text-base md:text-xl text-slate-300">Março de 2021 • Estrasburgo, França</p>
+                </div>
+
+                <div class="glass-panel p-5 md:p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                        <div>
+                            <h3 class="text-xl md:text-2xl font-bold text-orange-400 mb-3 md:mb-4">O Evento</h3>
+                            <ul class="space-y-2 md:space-y-3 text-sm md:text-base text-slate-300">
+                                <li><i class="fa-solid fa-building-circle-exclamation mr-2"></i> Incêndio destrói o data center SBG2.</li>
+                                <li><i class="fa-solid fa-globe mr-2"></i> <strong>3,6 milhões de sites</strong> offline imediatamente.</li>
+                                <li><i class="fa-solid fa-database mr-2"></i> Perda definitiva de dados (governos e bancos).</li>
+                            </ul>
+                        </div>
+                        <div class="border-t pt-5 mt-2 md:border-t-0 md:border-l border-slate-700 md:pl-8 md:pt-0 md:mt-0">
+                            <h3 class="text-xl md:text-2xl font-bold text-red-400 mb-3 md:mb-4">O Erro Fatal</h3>
+                            <p class="text-base md:text-lg font-semibold text-white mb-2">A "Ilusão da Nuvem"</p>
+                            <p class="text-sm md:text-base text-slate-400">
+                                As empresas usavam "nuvem", mas com <strong>arquitetura centralizada</strong>. O sistema principal e os backups estavam fisicamente no mesmo prédio. 
+                                <br><br>
+                                <em>O hardware queimou, o negócio morreu.</em>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: A Ponte -->
+        <div class="slide text-center" id="slide-5">
+            <div class="w-full max-w-5xl mx-auto my-auto pt-8">
+                <i class="fa-solid fa-quote-left text-4xl md:text-6xl text-sky-500/30 mb-4 md:mb-6"></i>
+                <h2 class="text-2xl sm:text-4xl md:text-6xl font-bold leading-tight mx-auto mb-6 md:mb-10">
+                    "Cloud sem Arquitetura Distribuída é apenas um risco em <span class="gradient-text-danger">outro endereço</span>."
+                </h2>
+                <div class="w-16 md:w-24 h-1 bg-sky-500 mx-auto mb-6 md:mb-10 rounded-full"></div>
+                <h3 class="text-lg md:text-3xl text-slate-300 font-light">
+                     <br class="block sm:hidden"> <span class="font-bold text-white"></span>
+                </h3>
+            </div>
+        </div>
+
+        <!-- Slide 6: A Solução Prática NFcode -->
+        <div class="slide" id="slide-6">
+            <div class="w-full max-w-6xl mx-auto my-auto pt-8">
+                <div class="flex flex-col md:flex-row items-center justify-between mb-6 md:mb-10 gap-4 text-center md:text-left">
+                    <h2 class="text-3xl md:text-4xl font-bold">Laboratório <br class="block lg:hidden"><span class="gradient-text"></span></h2>
+                    <div class="flex flex-wrap justify-center gap-2 md:space-x-4">
+                        <span class="px-3 py-1.5 md:px-4 md:py-2 bg-slate-800 rounded-full text-xs md:text-sm font-semibold border border-slate-700"><i class="fa-brands fa-docker text-blue-500 mr-2"></i>Docker Swarm</span>
+                        <span class="px-3 py-1.5 md:px-4 md:py-2 bg-slate-800 rounded-full text-xs md:text-sm font-semibold border border-slate-700"><i class="fa-solid fa-globe text-green-500 mr-2"></i>Multi-Cloud</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-10">
+                    <!-- Box 1 -->
+                    <div class="glass-panel p-5 md:p-6 border-l-4 border-l-sky-500">
+                        <div class="flex justify-between items-start mb-3 md:mb-4">
+                            <h3 class="text-lg md:text-xl font-bold">Estratégia Multi-Cloud</h3>
+                            <i class="fa-solid fa-earth-americas text-sky-500 text-xl md:text-2xl"></i>
+                        </div>
+                        <ul class="text-slate-300 space-y-1.5 md:space-y-2 text-xs md:text-sm">
+                            <li>• Operação em <strong>Hetzner</strong> (Alemanha)</li>
+                            <li>• Operação em <strong>Hostinger</strong> (EUA/BR)</li>
+                            <li>• A queda de um não afeta todos.</li>
+                        </ul>
+                    </div>
+                    <!-- Box 2 -->
+                    <div class="glass-panel p-5 md:p-6 border-l-4 border-l-purple-500">
+                        <div class="flex justify-between items-start mb-3 md:mb-4">
+                            <h3 class="text-lg md:text-xl font-bold">Orquestração (Swarm)</h3>
+                            <i class="fa-solid fa-network-wired text-purple-500 text-xl md:text-2xl"></i>
+                        </div>
+                        <ul class="text-slate-300 space-y-1.5 md:space-y-2 text-xs md:text-sm">
+                            <li>• <strong>Manager:</strong> O Cérebro.</li>
+                            <li>• <strong>Workers:</strong> Os Operários.</li>
+                            <li>• Overlay Network (Túnel Seguro AES).</li>
+                        </ul>
+                    </div>
+                    <!-- Box 3 -->
+                    <div class="glass-panel p-5 md:p-6 border-l-4 border-l-emerald-500">
+                        <div class="flex justify-between items-start mb-3 md:mb-4">
+                            <h3 class="text-lg md:text-xl font-bold">Desacoplamento</h3>
+                            <i class="fa-solid fa-layer-group text-emerald-500 text-xl md:text-2xl"></i>
+                        </div>
+                        <ul class="text-slate-300 space-y-1.5 md:space-y-2 text-xs md:text-sm">
+                            <li>• Aplicação (n8n/CRM) isolada.</li>
+                            <li>• Banco de Dados isolado em outro nó.</li>
+                            <li>• Falha de CPU não trava os dados.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <p class="text-xs md:text-sm text-slate-400 mb-4 md:mb-6 italic"> </p>
+                    <button class="bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-6 md:py-4 md:px-8 rounded-lg shadow-lg shadow-sky-500/30 transition-all transform hover:scale-105 flex items-center justify-center mx-auto text-sm md:text-base">
+                        <i class="fa-solid fa-tv mr-2 md:mr-3"></i> Alternar para o Portainer
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Conclusão -->
+        <div class="slide text-center" id="slide-7">
+            <div class="w-full max-w-3xl mx-auto my-auto pt-8">
+                <div class="w-20 h-20 md:w-32 md:h-32 mx-auto bg-slate-800 rounded-full flex items-center justify-center mb-6 md:mb-8 border border-slate-700 shadow-2xl">
+                    <i class="fa-solid fa-check-double text-4xl md:text-5xl text-emerald-500"></i>
+                </div>
+                <h2 class="text-3xl md:text-5xl font-bold mb-6 md:mb-8">Conclusão</h2>
+                
+                <div class="space-y-4 md:space-y-6 text-lg md:text-2xl font-light text-slate-300">
+                    <p><span class="font-bold text-sky-400">Nuvem</span> garante Agilidade.</p>
+                    <p><span class="font-bold text-purple-400">Distribuição</span> garante Segurança.</p>
+                    <div class="h-px w-full bg-slate-800 my-6 md:my-8"></div>
+                    <p class="text-base md:text-xl">"Transformamos provedores concorrentes em uma infraestrutura única e resiliente, imune a falhas isoladas."</p>
+                </div>
+
+                <h3 class="mt-10 md:mt-16 text-2xl md:text-3xl font-bold text-white">Obrigado!</h3>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Controles Flutuantes Inferiores -->
+    <div class="fixed bottom-6 left-0 right-0 flex justify-between items-center px-8 z-50 pointer-events-none">
+        <div class="text-slate-500 font-mono text-sm">
+            <span id="current-slide-num">1</span> / <span id="total-slides-num">7</span>
+        </div>
+        <div class="flex space-x-4 pointer-events-auto">
+            <button onclick="prevSlide()" class="p-3 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white transition-colors border border-slate-700 backdrop-blur-md shadow-lg">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button onclick="nextSlide()" class="p-3 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white transition-colors border border-slate-700 backdrop-blur-md shadow-lg">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlidesNum = document.getElementById('total-slides-num');
+        const currentSlideNum = document.getElementById('current-slide-num');
+        const progressBar = document.getElementById('progress-bar');
+
+        totalSlidesNum.textContent = slides.length;
+
+        function updateSlider() {
+            slides.forEach((slide, index) => {
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+            
+            // Update counters and progress
+            currentSlideNum.textContent = currentSlide + 1;
+            const progress = ((currentSlide) / (slides.length - 1)) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        function nextSlide() {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlider();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlider();
+            }
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space' || e.key === 'Enter') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+
+        // Touch Swipe Support (Mobile View)
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            if (touchEndX < touchStartX - 50) nextSlide(); // Swipe Left
+            if (touchEndX > touchStartX + 50) prevSlide(); // Swipe Right
+        }
+
+        // Initialize
+        updateSlider();
+    </script>
+</body>
+</html>

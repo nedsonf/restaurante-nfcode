@@ -1,0 +1,48 @@
+﻿@model IReadOnlyCollection<Reserva>
+@{
+    ViewData["Title"] = "Minhas Reservas";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Minhas reservas</h1>
+    <a class="btn btn-purple btn-sm" asp-action="Nova">Nova reserva</a>
+</div>
+
+@if (TempData["MensagemSucesso"] is string mensagemSucesso)
+{
+    <div class="alert alert-success">@mensagemSucesso</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nenhuma reserva encontrada.</div>
+}
+else
+{
+    <div class="card card-nf">
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Data</th>
+                        <th>Mesa</th>
+                        <th>Pessoas</th>
+                        <th>Observa&ccedil;&otilde;es</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reserva in Model)
+                    {
+                        <tr>
+                            <td>@reserva.DataHoraReserva.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@(reserva.NumeroMesa?.ToString() ?? "-")</td>
+                            <td>@reserva.QuantidadePessoas</td>
+                            <td>@(string.IsNullOrWhiteSpace(reserva.Observacoes) ? "-" : reserva.Observacoes)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+

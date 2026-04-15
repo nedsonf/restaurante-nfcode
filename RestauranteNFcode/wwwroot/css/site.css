@@ -1,0 +1,43 @@
+:root {
+  --brand-dark: #1f1f22;
+  --brand-gold: #d7a735;
+  --hero-bg: linear-gradient(135deg, #fff7e4 0%, #ffe8bf 45%, #f7d897 100%);
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  background: #f6f7f9;
+  color: #1f1f22;
+}
+
+.hero-home {
+  background: var(--hero-bg);
+  border: 1px solid #eed59f;
+}
+
+.sugestao-chefe {
+  border: 2px solid var(--brand-gold) !important;
+  background: #fffaf0;
+}
+
+.card {
+  border-radius: 1rem;
+}
+
+.btn-dark {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+}
+
+.btn-dark:hover {
+  background: #111113;
+  border-color: #111113;
+}
+
+.validation-summary-errors ul {
+  margin-bottom: 0;
+  padding-left: 1.2rem;
+}

@@ -1,0 +1,192 @@
+﻿@using System.Text.Json
+@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Cardápio";
+    var almocoJson = JsonSerializer.Serialize(Model.ItensAlmoco.Select(i => new { id = i.Id, nome = i.Nome, desc = i.Descricao, preco = i.Preco, isChef = i.SugestaoDoChefe }));
+    var jantarJson = JsonSerializer.Serialize(Model.ItensJantar.Select(i => new { id = i.Id, nome = i.Nome, desc = i.Descricao, preco = i.Preco, isChef = i.SugestaoDoChefe }));
+    var isAdmin = Context.Session.GetString("IsAdmin") == "1";
+}
+
+<style>
+    .menu-desc-wrap {
+        position: relative;
+        display: table;
+        margin: 0.8rem auto 0;
+        padding: 0.35rem 1rem;
+        border-radius: 999px;
+        border: 1px solid rgba(168, 85, 247, 0.35);
+        background: rgba(168, 85, 247, 0.06);
+    }
+
+    .menu-desc-wrap.menu-desc-pulse::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+        border-radius: 999px;
+        border: 1px solid rgba(168, 85, 247, 0.35);
+        animation: menuWave 1.9s ease-out infinite;
+        pointer-events: none;
+    }
+
+    #menu-desc {
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    @@keyframes menuWave {
+        0% { transform: scale(1); opacity: 0.8; }
+        100% { transform: scale(1.2); opacity: 0; }
+    }
+</style>
+
+<header class="hero-section text-center">
+    <div class="container position-relative" style="z-index: 1;">
+        <h1 class="visually-hidden">NFcode Gourmet - O melhor sistema de pedidos e reservas</h1>
+
+        <div class="mb-5 d-flex justify-content-center" style="min-height: 280px; align-items: center;">
+            <div class="logo-shell">
+                <model-viewer
+                    src="/assets/logo3d.glb"
+                    alt="NFcode 3D"
+                    camera-controls
+                    auto-rotate
+                    disable-zoom
+                    exposure="1.2"
+                    shadow-intensity="1"
+                    environment-image="neutral"
+                    camera-orbit="0deg 90deg 2.7m"
+                    style="width:100%; height:100%; background: transparent;">
+                </model-viewer>
+            </div>
+        </div>
+
+        <p class="lead fw-bold mb-5 mx-auto" style="max-width: 700px;">
+            Explore o nosso cardápio dinâmico. Escolha entre o menu executivo de almoço ou a sofisticação do nosso jantar.
+        </p>
+
+        <div class="d-flex justify-content-center gap-3 flex-column flex-sm-row">
+            @if (isAdmin)
+            {
+                <a asp-controller="Admin" asp-action="Dashboard" asp-fragment="pedidos-gerais" class="btn btn-purple btn-lg px-5 rounded-pill d-flex align-items-center justify-content-center gap-2">
+                    Pedidos Gerais
+                </a>
+                <a asp-controller="Admin" asp-action="Dashboard" asp-fragment="reservas-gerais" class="btn btn-outline-custom btn-lg px-5 rounded-pill d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                    Reservas Gerais
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Pedido" asp-action="Novo" class="btn btn-purple btn-lg px-5 rounded-pill d-flex align-items-center justify-content-center gap-2">
+                    Fazer Pedido
+                </a>
+                <a asp-controller="Reserva" asp-action="Nova" class="btn btn-outline-custom btn-lg px-5 rounded-pill d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                    Reservar Mesa
+                </a>
+            }
+        </div>
+    </div>
+</header>
+
+<main class="container py-5" id="cardapio">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold mb-4" id="menu-title">Cardápio do Almoço</h2>
+
+        <div class="d-inline-block">
+            <div class="theme-switch-wrapper shadow-sm">
+                <i data-lucide="sun" class="text-purple"></i>
+                <div class="form-check form-switch m-0 p-0 d-flex align-items-center">
+                    <input class="form-check-input m-0" type="checkbox" role="switch" id="theme-toggle">
+                </div>
+                <i data-lucide="moon" class="text-orange"></i>
+            </div>
+        </div>
+        <div class="menu-desc-wrap menu-desc-pulse" id="menu-desc-wrap">
+            <p class="small text-purple" id="menu-desc">Clique para ver o cardápio da noite</p>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="menu-grid"></div>
+</main>
+
+@section Scripts {
+    <script>
+        const formatMoney = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        const isAdminView = @isAdmin.ToString().ToLowerInvariant();
+        const cardActionLabel = isAdminView ? 'Editar' : 'Pedir';
+        const cardActionLink = isAdminView ? '/admin/dashboard' : '/pedidos/novo';
+
+        const menuAlmoco = @Html.Raw(almocoJson);
+        const menuJantar = @Html.Raw(jantarJson);
+
+        const menuGrid = document.getElementById('menu-grid');
+        const themeToggle = document.getElementById('theme-toggle');
+        const htmlEl = document.documentElement;
+        const menuTitle = document.getElementById('menu-title');
+        const menuDesc = document.getElementById('menu-desc');
+        const menuDescWrap = document.getElementById('menu-desc-wrap');
+
+        const renderMenu = (isNight) => {
+            const items = isNight ? menuJantar : menuAlmoco;
+            menuGrid.innerHTML = '';
+
+            items.forEach(item => {
+                const isChef = !!item.isChef;
+                let cardClass = 'card menu-card h-100 p-3 card-nf';
+                let badge = '';
+                let precoDisplay = `<span class="fs-5">${formatMoney(item.preco)}</span>`;
+
+                if (isChef) {
+                    cardClass += ' chef-special';
+                    precoDisplay = `<span class="text-muted text-decoration-line-through small me-2">${formatMoney(item.preco)}</span> <span class="text-purple fw-bold fs-5">${formatMoney(item.preco * 0.8)}</span>`;
+                    badge = `<span class="badge rounded-pill badge-chef px-3 py-2"><i data-lucide="star" class="me-1" style="width:12px;height:12px;"></i> Sugestão do Chefe (-20%)</span>`;
+                }
+
+                menuGrid.innerHTML += `
+                    <div class="col">
+                        <div class="${cardClass} position-relative">
+                            ${badge}
+                            <div class="card-body p-0 d-flex flex-column">
+                                <h5 class="card-title fw-bold mt-2">${item.nome}</h5>
+                                <p class="card-text text-muted small mb-4">${item.desc ?? ''}</p>
+                                <div class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top">
+                                    ${precoDisplay}
+                                    <a class="btn btn-purple btn-sm rounded-pill px-3" href="${isAdminView ? cardActionLink : `${cardActionLink}?itemId=${item.id}`}">${cardActionLabel}</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        };
+
+        themeToggle.addEventListener('change', (e) => {
+            const isNight = e.target.checked;
+            menuGrid.style.opacity = 0;
+
+            setTimeout(() => {
+                if (isNight) {
+                    htmlEl.setAttribute('data-bs-theme', 'dark');
+                    menuTitle.textContent = 'Cardápio do Jantar';
+                    menuTitle.className = 'fw-bold mb-4 text-orange';
+                    menuDesc.textContent = 'Reservas disponíveis das 19h às 22h.';
+                    menuDesc.className = 'small text-muted';
+                    menuDescWrap.className = 'menu-desc-wrap';
+                } else {
+                    htmlEl.setAttribute('data-bs-theme', 'light');
+                    menuTitle.textContent = 'Cardápio do Almoço';
+                    menuTitle.className = 'fw-bold mb-4 text-purple';
+                    menuDesc.textContent = 'Clique para ver o cardápio da noite';
+                    menuDesc.className = 'small text-purple';
+                    menuDescWrap.className = 'menu-desc-wrap menu-desc-pulse';
+                }
+                renderMenu(isNight);
+                menuGrid.style.opacity = 1;
+                menuGrid.style.transition = 'opacity 0.3s';
+            }, 300);
+        });
+
+        renderMenu(false);
+        menuTitle.classList.add('text-purple');
+    </script>
+}

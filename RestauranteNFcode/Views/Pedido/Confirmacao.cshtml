@@ -1,0 +1,101 @@
+﻿@model Pedido
+@{
+    ViewData["Title"] = "Pedido Confirmado";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-nf">
+            <div class="card-body p-4">
+                <span class="badge bg-purple mb-3">Pedido confirmado</span>
+                <h1 class="h4">Pedido #@Model.Id registrado com sucesso</h1>
+                <p class="text-muted mb-4">Criado em @Model.CriadoEm.ToString("dd/MM/yyyy HH:mm")</p>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="border rounded-3 p-3 h-100">
+                            <p class="small text-muted mb-1">Per&iacute;odo</p>
+                            <p class="mb-0 fw-semibold">@Model.PeriodoPedido</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded-3 p-3 h-100">
+                            <p class="small text-muted mb-1">Atendimento</p>
+                            <p class="mb-0 fw-semibold">@Model.Atendimento.TipoAtendimento</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded-3 p-3 h-100">
+                            <p class="small text-muted mb-1">Status</p>
+                            <p class="mb-0 fw-semibold">@Model.Status</p>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Atendimento is AtendimentoDeliveryProprio)
+                {
+                    <div class="alert alert-secondary py-2">
+                        <strong>Endere&ccedil;o de entrega:</strong> @ViewBag.EnderecoEntrega
+                    </div>
+                }
+                else if (Model.Atendimento is AtendimentoDeliveryAplicativo deliveryApp)
+                {
+                    <div class="alert alert-secondary py-2">
+                        <strong>Aplicativo:</strong> @deliveryApp.NomeAplicativo
+                        @if (ViewBag.EnderecoEntrega is string enderecoEntrega && !string.IsNullOrWhiteSpace(enderecoEntrega))
+                        {
+                            <br />
+                            <strong>Endere&ccedil;o de entrega:</strong> @enderecoEntrega
+                        }
+                    </div>
+                }
+
+                <h2 class="h5 mt-4">Itens do pedido</h2>
+                <ul class="list-group list-group-flush mb-4">
+                    @if (Model.ItensSnapshot.Any())
+                    {
+                        foreach (var item in Model.ItensSnapshot.OrderBy(item => item.NomeItem))
+                        {
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span>@item.NomeItem</span>
+                                <span>R$ @item.PrecoCobrado.ToString("N2")</span>
+                            </li>
+                        }
+                    }
+                    else
+                    {
+                        foreach (var item in Model.ItensCardapio.OrderBy(item => item.Nome))
+                        {
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span>@item.Nome</span>
+                                <span>R$ @item.Preco.ToString("N2")</span>
+                            </li>
+                        }
+                    }
+                </ul>
+
+                <div class="bg-light rounded-3 p-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Subtotal com descontos</span>
+                        <strong>R$ @Model.ValorSubtotal.ToString("N2")</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Taxa de entrega</span>
+                        <strong>R$ @Model.ValorTaxaEntrega.ToString("N2")</strong>
+                    </div>
+                    <hr />
+                    <div class="d-flex justify-content-between fs-5">
+                        <span>Total final</span>
+                        <strong>R$ @Model.ValorTotal.ToString("N2")</strong>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <a class="btn btn-purple" asp-controller="Pedido" asp-action="Novo">Novo pedido</a>
+                    <a class="btn btn-outline-custom" asp-controller="Home" asp-action="Index">Voltar ao card&aacute;pio</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

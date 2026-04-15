@@ -1,0 +1,13 @@
+**/.git
+**/.vs
+**/.vscode
+**/bin
+**/obj
+**/*.user
+**/*.suo
+**/*.cache
+**/*.log
+**/TestResults
+RestauranteNFcode.Tests
+*.md
+apresentacao.html
