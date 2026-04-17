@@ -486,6 +486,7 @@ public class AdminController(RestauranteDbContext context) : Controller
         }
 
         var periodoAnterior = item.Periodo;
+        var dataRef = DateOnly.FromDateTime(dataSugestao.Date);
         item.Nome = nomePrato.Trim();
         item.Descricao = string.IsNullOrWhiteSpace(descricaoPrato) ? null : descricaoPrato.Trim();
         item.Preco = Math.Round(precoNormalizado, 2);
@@ -502,6 +503,24 @@ public class AdminController(RestauranteDbContext context) : Controller
             {
                 context.SugestoesDoDia.RemoveRange(sugestoesItem);
             }
+        }
+        else if (!pratoDoChefe)
+        {
+            var sugestaoAtual = await context.SugestoesDoDia
+                .FirstOrDefaultAsync(
+                    s => s.DataReferencia == dataRef
+                         && s.Periodo == periodoDestino
+                         && s.ItemCardapioId == item.Id,
+                    cancellationToken);
+            if (sugestaoAtual is not null)
+            {
+                context.SugestoesDoDia.Remove(sugestaoAtual);
+            }
+        }
+
+        if (item.Ativo && pratoDoChefe)
+        {
+            await UpsertSugestaoAsync(dataRef, periodoDestino, item.Id, cancellationToken);
         }
 
         await context.SaveChangesAsync(cancellationToken);

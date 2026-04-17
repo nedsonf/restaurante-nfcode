@@ -138,3 +138,4 @@ C:\Users\nfcod\OneDrive\Desktop\Nova pasta (3)\RestauranteNFcode\obj\Debug\net8.
 C:\Users\nfcod\OneDrive\Desktop\Nova pasta (3)\RestauranteNFcode\obj\Debug\net8.0\RestauranteNFcode.pdb
 C:\Users\nfcod\OneDrive\Desktop\Nova pasta (3)\RestauranteNFcode\obj\Debug\net8.0\RestauranteNFcode.genruntimeconfig.cache
 C:\Users\nfcod\OneDrive\Desktop\Nova pasta (3)\RestauranteNFcode\obj\Debug\net8.0\ref\RestauranteNFcode.dll
+C:\Users\nfcod\OneDrive\Desktop\Nova pasta (3)\RestauranteNFcode\obj\Debug\net8.0\RestauranteNFcode.sourcelink.json

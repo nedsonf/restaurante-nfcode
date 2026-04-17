@@ -56,6 +56,10 @@ public class AdminControllerCrudTests
         Assert.Equal(25.50m, atualizado.Preco);
         Assert.Equal(Periodo.Almoço, atualizado.Periodo);
         Assert.True(atualizado.SugestaoDoChefe);
+        Assert.True(await context.SugestoesDoDia.AnyAsync(s =>
+            s.DataReferencia == DateOnly.FromDateTime(DateTime.Today)
+            && s.Periodo == Periodo.Almoço
+            && s.ItemCardapioId == item.Id));
     }
 
     [Fact]
@@ -77,5 +81,41 @@ public class AdminControllerCrudTests
         Assert.NotNull(atualizado);
         Assert.False(atualizado!.Ativo);
         Assert.False(atualizado.SugestaoDoChefe);
+    }
+
+    [Fact]
+    public async Task EditarPrato_DesmarcandoPratoDoChefe_DeveRemoverSugestaoDoDia()
+    {
+        await using var context = TestDbContextFactory.Create();
+        context.Usuarios.Add(new Usuario { Id = 1, Nome = "Admin", Email = "admin@x.com", SenhaHash = "hash", IsAdmin = true });
+        await context.SaveChangesAsync();
+        var item = await context.ItensCardapio.FirstAsync(i => i.Periodo == Periodo.Almoço && i.Ativo);
+        context.SugestoesDoDia.Add(new SugestaoDoDia
+        {
+            DataReferencia = DateOnly.FromDateTime(DateTime.Today),
+            Periodo = Periodo.Almoço,
+            ItemCardapioId = item.Id
+        });
+        await context.SaveChangesAsync();
+
+        var controller = new AdminController(context);
+        ControllerTestHelper.SetupControllerSession(controller, 1, admin: true);
+
+        var result = await controller.EditarPrato(
+            DateTime.Today,
+            item.Id,
+            item.Nome,
+            item.Descricao,
+            item.Preco.ToString("0.00"),
+            1,
+            pratoDoChefe: false,
+            pratoAtivo: true,
+            CancellationToken.None);
+
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.False(await context.SugestoesDoDia.AnyAsync(s =>
+            s.DataReferencia == DateOnly.FromDateTime(DateTime.Today)
+            && s.Periodo == Periodo.Almoço
+            && s.ItemCardapioId == item.Id));
     }
 }

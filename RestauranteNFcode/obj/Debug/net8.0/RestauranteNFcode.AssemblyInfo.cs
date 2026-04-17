@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RestauranteNFcode")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5fea8f98206ed87884d625d97b664e5234543525")]
 [assembly: System.Reflection.AssemblyProductAttribute("RestauranteNFcode")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RestauranteNFcode")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
